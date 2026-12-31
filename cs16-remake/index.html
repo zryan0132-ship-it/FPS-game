@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Counter-Strike 1.6 — 经典还原版</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c2419'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffb400' stroke-width='2'/%3E%3Cpath d='M16 3v7M16 22v7M3 16h7M22 16h7' stroke='%23ffb400' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/cs16.css">
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="game-canvas-wrap"></div>
+
+  <!-- ================= Main Menu ================= -->
+  <div id="main-menu">
+    <div class="menu-left">
+      <div class="cs-logo">
+        <div class="cs-logo-sub">TACTICAL LOW-POLY EDITION // INSTANT BOOT</div>
+        <div class="cs-logo-title">COUNTER-STRIKE</div>
+        <span class="cs-logo-ver">BATTLEBIT × CS2 EDITION</span>
+      </div>
+
+      <button id="btn-resume" class="menu-nav-btn hidden">▶ 返回当前战局 (Resume Game)</button>
+      <button id="btn-open-controls" class="menu-nav-btn">⌨ 按键操作与说明 (Controls)</button>
+      <button class="menu-nav-btn" onclick="window.cs16 && window.cs16.ui.toggleConsole()">⌘ 打开开发者控制台 (~ Console)</button>
+    </div>
+
+    <!-- Classic VGUI "Create Server / New Game" Panel -->
+    <div class="vgui-window menu-create-panel">
+      <div class="vgui-header">
+        <span>新建对战房间 (New Game / Create Server)</span>
+        <span>LAN</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="sel-map">选择地图 (Map)</label>
+          <select id="sel-map" class="vgui-select">
+            <option value="de_dust2">de_dust2 — 沙漠灰 (经典爆破)</option>
+            <option value="fy_iceworld">fy_iceworld — 经典雪地 (快节奏刚枪)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="sel-bots">双方人数 (Team Size)</label>
+          <select id="sel-bots" class="vgui-select">
+            <option value="3">3 v 3 (小规模)</option>
+            <option value="5" selected>5 v 5 (经典竞技标准)</option>
+            <option value="6">6 v 6 (激烈混战)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="sel-diff">Bot AI 难度</label>
+          <select id="sel-diff" class="vgui-select">
+            <option value="EASY">简单 (Easy)</option>
+            <option value="NORMAL" selected>普通 (Normal)</option>
+            <option value="HARD">困难 (Hard)</option>
+            <option value="EXPERT">专家 (Expert)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="inp-player-name">玩家昵称 (Name)</label>
+          <input id="inp-player-name" class="vgui-input" type="text" value="Player" maxlength="16">
+        </div>
+        <div class="form-row">
+          <label for="inp-sens">鼠标灵敏度</label>
+          <div class="range-wrap">
+            <input id="inp-sens" type="range" min="0.5" max="5.0" step="0.1" value="2.0">
+            <span id="lbl-sens">2.0</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="inp-vol">游戏音量</label>
+          <div class="range-wrap">
+            <input id="inp-vol" type="range" min="0" max="1" step="0.05" value="0.75">
+            <span id="lbl-vol">75%</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="sel-xhair">准星样式</label>
+          <div class="xhair-controls">
+            <select id="sel-xhair" class="vgui-select" style="flex:1;min-width:84px;">
+              <option value="#3cff3c" selected>经典绿</option>
+              <option value="#ffb400">琥珀黄</option>
+              <option value="#00f0ff">冰青色</option>
+              <option value="#ff3b30">警示红</option>
+            </select>
+            <select id="sel-xhair-size" class="vgui-select" style="width:62px;flex:0 0 auto;">
+              <option value="small">小</option>
+              <option value="medium" selected>中</option>
+              <option value="large">大</option>
+            </select>
+            <label class="xhair-chk">
+              <input id="chk-dynamic-xhair" type="checkbox" checked>动态
+            </label>
+            <label class="xhair-chk" title="CS2 准星跟随弹道后坐力 (cl_crosshair_recoil)">
+              <input id="chk-recoil-xhair" type="checkbox">跟弹道
+            </label>
+            <label class="xhair-chk" title="准星中心圆点 (cl_crosshair_dot)">
+              <input id="chk-dot-xhair" type="checkbox">中心点
+            </label>
+            <label class="xhair-chk" title="右键切换机瞄 ADS（默认按住机瞄，cl_ads_toggle 0/1）">
+              <input id="chk-ads-toggle" type="checkbox">切换机瞄
+            </label>
+          </div>
+        </div>
+        <div class="form-row" style="align-items:flex-start;flex-direction:column;gap:5px;padding-top:4px;border-top:1px solid rgba(124,141,114,0.28);">
+          <div style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;">
+            <label style="min-width:auto;">原版资源包 (可选)</label>
+            <button id="btn-import-cstrike" type="button" class="vgui-btn" style="padding:5px 10px;font-size:12px;">📂 导入本地 cstrike 目录</button>
+            <input id="inp-cstrike-folder" type="file" webkitdirectory directory multiple class="hidden">
+          </div>
+          <div id="lbl-cstrike-status" style="font-size:11px;color:#a8b89f;">默认启用轻量 BattleBit × CS2 低模瞬启引擎；可选导入正版 cstrike 目录</div>
+        </div>
+        <button id="btn-start-match" class="vgui-btn primary" style="margin-top:6px;">进入战场 (START MATCH)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Team Selection Dialog (M) ================= -->
+  <div id="team-menu" class="modal-backdrop hidden">
+    <div class="vgui-window team-window">
+      <div class="vgui-header">
+        <span>选择阵营 (Choose a Team)</span>
+        <span>按数字键 1 / 2 / 5</span>
+      </div>
+      <div class="team-body">
+        <button class="vgui-btn vgui-choice" data-team-choice="1">
+          <span class="key-badge">1</span>
+          <div>
+            <div class="choice-name" style="color:#ff8469;">匪徒阵营 (Terrorist Forces)</div>
+            <div class="choice-desc">进攻方：携带 C4 攻占 A/B 包点并成功引爆，或歼灭全部反恐精英。标配 Glock-18 / AK-47。</div>
+          </div>
+        </button>
+        <button class="vgui-btn vgui-choice" data-team-choice="2">
+          <span class="key-badge">2</span>
+          <div>
+            <div class="choice-name" style="color:#8ec5ff;">反恐精英 (Counter-Terrorist Forces)</div>
+            <div class="choice-desc">防守方：守护 A/B 包点、拆除已安放的 C4，或歼灭全部匪徒。标配 USP / M4A1（可装消音器）。</div>
+          </div>
+        </button>
+        <button class="vgui-btn vgui-choice" data-team-choice="5">
+          <span class="key-badge">5</span>
+          <div>
+            <div class="choice-name">自动分配 (Auto-Assign)</div>
+            <div class="choice-desc">由系统随机分配阵营</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Class Model Dialog ================= -->
+  <div id="class-menu" class="modal-backdrop hidden">
+    <div class="vgui-window team-window">
+      <div class="vgui-header">
+        <span id="class-title">选择兵种外观</span>
+        <span>按数字键 1-4</span>
+      </div>
+      <div id="class-list" class="team-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= Authentic B-Key Buy Menu ================= -->
+  <div id="buy-menu" class="modal-backdrop hidden">
+    <div class="vgui-window buy-window">
+      <div class="vgui-header">
+        <span id="buy-title">购买菜单 (Buy Menu)</span>
+        <span id="buy-money" style="color:#9eff7a;font-family:Consolas,monospace;">$ 800</span>
+      </div>
+      <div class="buy-body">
+        <div id="buy-list" class="buy-list"></div>
+        <div id="buy-preview" class="buy-preview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Controls Help Modal ================= -->
+  <div id="controls-modal" class="modal-backdrop hidden">
+    <div class="vgui-window" style="width:620px;max-width:92vw;">
+      <div class="vgui-header">
+        <span>CS 1.6 经典按键指南</span>
+        <button id="btn-close-controls" class="vgui-btn" style="padding:3px 10px;">关闭</button>
+      </div>
+      <div class="controls-grid">
+        <div><b>WASD</b>移动与急停</div>
+        <div><b>鼠标左键</b>开火 / 轻刀 / 投掷</div>
+        <div><b>Shift</b>静步走（无脚步声）</div>
+        <div><b>鼠标右键</b>全枪械机瞄 ADS / 重刀 / 手雷低抛</div>
+        <div><b>V</b>装卸消音器 / 三连发 / 狙击倍率</div>
+        <div><b>Ctrl / C</b>蹲伏（显著提升精准度）</div>
+        <div><b>R</b>更换弹匣</div>
+        <div><b>Space</b>跳跃</div>
+        <div><b>1 - 5 / 滚轮</b>切换主/副武器/刀/雷/C4</div>
+        <div><b>Q</b>快速切回上一把武器 (AWP 切枪)</div>
+        <div><b>F</b>检视当前武器 (Inspect)</div>
+        <div><b>G</b>丢弃当前武器</div>
+        <div><b>B</b>打开经典购买菜单（支持数字热键）</div>
+        <div><b>F1 / F2</b>一键自动购买 / 重新购买</div>
+        <div><b>E</b>长按安放 C4 / 拆除 C4</div>
+        <div><b>Tab</b>按住查看战局计分板</div>
+        <div><b>M</b>切换阵营</div>
+        <div><b>~ (波浪键)</b>打开控制台（支持经典指令）</div>
+        <div><b>掩体破坏</b>枪弹/刀劈/手雷/C4 可击碎木箱与木门</div>
+        <div><b>准星与机瞄</b>cl_crosshair_recoil / cl_ads_toggle</div>
+        <div><b>投掷物抛法</b>左键远投 / 双键中抛 / 右键低抛</div>
+        <div><b>购买退还</b>买枪菜单右键物品或 Backspace 退还</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Tab Scoreboard ================= -->
+  <div id="scoreboard" class="hidden">
+    <div class="sb-top">
+      <span>COUNTER-STRIKE 1.6 — 战局计分板</span>
+      <span id="sb-map">de_dust2</span>
+    </div>
+    <div class="sb-section-head ct">
+      <span>Counter-Terrorists (反恐精英)</span>
+      <span>得分: <span id="sb-ct-score">0</span></span>
+    </div>
+    <table class="sb-table">
+      <thead><tr><th>玩家名称</th><th>状态</th><th>金钱</th><th>击杀</th><th>死亡</th><th>ADR</th><th>爆头%</th><th>延迟</th></tr></thead>
+      <tbody id="sb-ct-body"></tbody>
+    </table>
+
+    <div class="sb-section-head t">
+      <span>Terrorists (匪徒)</span>
+      <span>得分: <span id="sb-t-score">0</span></span>
+    </div>
+    <table class="sb-table">
+      <thead><tr><th>玩家名称</th><th>状态</th><th>金钱</th><th>击杀</th><th>死亡</th><th>ADR</th><th>爆头%</th><th>延迟</th></tr></thead>
+      <tbody id="sb-t-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ================= Developer Console (~) ================= -->
+  <div id="console-modal" class="vgui-window hidden">
+    <div class="vgui-header">
+      <span>Developer Console (~ 控制台)</span>
+      <button id="btn-close-console" class="vgui-btn" style="padding:2px 8px;">×</button>
+    </div>
+    <div id="console-log"></div>
+    <div class="console-input-row">
+      <input id="console-input" class="vgui-input" type="text" placeholder="输入指令如 changelevel fy_iceworld / impulse 101 / mp_restartgame 1 / help ...">
+    </div>
+  </div>
+
+  <!-- ================= In-Game Authentic CS 1.6 HUD ================= -->
+  <div id="hud" class="hidden">
+    <!-- Top-Left Circular Radar + Callout + FPS Readout (nested cleanly, zero overlap!) -->
+    <div id="radar-wrap">
+      <canvas id="radar-canvas" width="152" height="152"></canvas>
+      <div id="radar-callout">de_dust2</div>
+      <div id="hud-fps">60 FPS</div>
+    </div>
+
+    <!-- Top-Right Killfeed -->
+    <div id="killfeed"></div>
+
+    <!-- Spectator Banner -->
+    <div id="spectate-banner" class="hidden"></div>
+
+    <!-- Center Notices, CS2 Round End MVP Banner + Combat Damage Report Stack & Plant/Defuse Bar -->
+    <div id="top-center-stack">
+      <div id="round-banner" class="hidden"></div>
+      <div id="damage-report" class="hidden"></div>
+    </div>
+    <div id="center-notice" class="hidden"></div>
+    <div id="interact-hint" class="hidden"></div>
+    <div id="action-bar-wrap" class="hidden">
+      <div id="action-bar-label">正在安放 C4...</div>
+      <div class="action-bar-track"><div id="action-bar-fill"></div></div>
+    </div>
+
+    <!-- Left Radio Messages -->
+    <div id="radio-box"></div>
+
+    <!-- Right Weapon Slots -->
+    <div id="weapon-slots"></div>
+
+    <!-- Bottom-Left: Unified Vitals Card (HP + Armor + Micro Bars + Status Pills) -->
+    <div class="hud-bottom-left">
+      <div class="hud-badges">
+        <span id="hud-buy-icon" class="badge-buy hidden">🛒 购买区 [B]</span>
+        <span id="hud-bomb-icon" class="badge-bomb hidden">💣 携带 C4 [5]</span>
+        <span id="hud-defuse-icon" class="badge-defuse hidden">✂ 拆弹器</span>
+      </div>
+      <div class="hud-card hud-vitals-card">
+        <div class="hud-vital-slot">
+          <div class="hud-vital-top">
+            <span class="hud-icon hud-icon-hp">✚</span>
+            <span id="hud-hp" class="hud-num">100</span>
+          </div>
+          <div class="hud-micro-track"><div id="hud-hp-bar" class="hud-micro-fill hp-fill" style="width:100%;"></div></div>
+        </div>
+        <div class="hud-card-sep"></div>
+        <div class="hud-vital-slot">
+          <div class="hud-vital-top">
+            <span id="hud-helmet-icon" class="hud-icon hud-icon-ap">🛡</span>
+            <span id="hud-armor" class="hud-num hud-num-ap">0</span>
+          </div>
+          <div class="hud-micro-track"><div id="hud-armor-bar" class="hud-micro-fill ap-fill" style="width:0%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CS2 Bottom-Center Kill-Streak Card Tracker (1-5 kills this round, hidden when 0) -->
+    <div id="kill-cards" class="hidden"></div>
+
+    <!-- Bottom-Center: Compact Tactical Match Score & Clock Pill -->
+    <div class="hud-bottom-center hud-card">
+      <span class="hud-team-score t-name">T <b id="hud-score-t">0</b></span>
+      <div class="hud-clock-col">
+        <div id="hud-clock">1:55</div>
+        <div id="hud-round-label">R1</div>
+      </div>
+      <span class="hud-team-score ct-name"><b id="hud-score-ct">0</b> CT</span>
+    </div>
+
+    <!-- Bottom-Right: Unified Weapon, Ammo, Economy & Keycap Card -->
+    <div class="hud-bottom-right">
+      <div class="hud-card hud-weapon-card">
+        <div class="hud-weapon-top">
+          <span id="hud-weapon-name">USP .45</span>
+          <div class="hud-money-row">
+            <span id="hud-money-delta" class="hud-money-delta"></span>
+            <span id="hud-money">$ 800</span>
+          </div>
+        </div>
+        <div class="hud-ammo-box">
+          <span id="hud-ammo-clip">12</span>
+          <span class="hud-ammo-sep">/</span>
+          <span id="hud-ammo-reserve">100</span>
+        </div>
+        <div id="hud-reload-bar" class="hidden"><div id="hud-reload-fill"></div></div>
+        <div class="hud-weapon-meta">
+          <div id="hud-fire-mode" class="hud-fire-pills"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Crosshair (Sub-pixel GPU translate3d + Crisp Outline + Optional Center Dot) -->
+    <div id="crosshair">
+      <div id="xh-top" class="xh-line"></div>
+      <div id="xh-bottom" class="xh-line"></div>
+      <div id="xh-left" class="xh-line"></div>
+      <div id="xh-right" class="xh-line"></div>
+      <div id="xh-dot" class="xh-dot hidden"></div>
+    </div>
+
+    <!-- Crisp Combat Hitmarker (Normal / Headshot / Kill) -->
+    <div id="hitmarker">
+      <span class="hm-tick hm-tl"></span>
+      <span class="hm-tick hm-tr"></span>
+      <span class="hm-tick hm-bl"></span>
+      <span class="hm-tick hm-br"></span>
+    </div>
+
+    <!-- Directional Damage Arc Indicator -->
+    <div id="damage-dir">
+      <div class="damage-arc"></div>
+    </div>
+
+    <!-- Sniper Scope Overlay -->
+    <div id="scope-overlay" class="hidden">
+      <div class="scope-h"></div>
+      <div class="scope-v"></div>
+      <div class="scope-dot"></div>
+    </div>
+
+    <!-- In-Smoke Screen Fog, Flashbang Whiteout & Damage Vignette -->
+    <div id="smoke-overlay"></div>
+    <div id="flash-overlay"></div>
+    <div id="damage-overlay"></div>
+
+    <!-- Pointer Lock Prompt -->
+    <div id="click-to-lock" class="hidden">
+      <div class="lock-pill">点击画面锁定准星继续战斗 (Esc 打开菜单 / B 买枪)</div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS 1.6 高精度 3D 模型库检视台</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #141814; color: #e2e8de;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+    #app { display: grid; grid-template-columns: 330px 1fr; width: 100%; height: 100%; }
+    #sidebar {
+      background: #1c221b; border-right: 1px solid #3c4738;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .side-head {
+      padding: 14px 16px; background: #263024; border-bottom: 1px solid #3c4738;
+    }
+    .side-head h1 { margin: 0 0 4px; font-size: 16px; color: #ffb400; letter-spacing: 0.5px; }
+    .side-head p { margin: 0; font-size: 12px; color: #a7b4a0; }
+    .tabs { display: flex; background: #161b15; border-bottom: 1px solid #323c2f; }
+    .tab {
+      flex: 1; padding: 9px 4px; background: transparent; border: none; color: #a8b5a0;
+      font-size: 12px; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: #ffb400; border-bottom-color: #ffb400; background: #222a20; }
+    #asset-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .item {
+      padding: 9px 11px; background: #252e23; border: 1px solid #364233;
+      border-radius: 3px; cursor: pointer; text-align: left; color: #e2e8de;
+    }
+    .item:hover { background: #303c2d; border-color: #6c7c63; }
+    .item.active { background: #374632; border-color: #ffb400; }
+    .item-title { font-size: 13px; font-weight: 700; color: #f2f6ee; }
+    .item-meta { font-size: 11px; color: #9eac96; margin-top: 3px; display: flex; justify-content: space-between; }
+    .side-foot {
+      padding: 10px 12px; border-top: 1px solid #323c2f; background: #181e17;
+      display: flex; gap: 8px;
+    }
+    .btn {
+      flex: 1; padding: 7px 10px; background: #3e4c39; border: 1px solid #6b7c63;
+      color: #f3e4b2; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .btn:hover { background: #506149; }
+
+    #viewport-wrap { position: relative; width: 100%; height: 100%; }
+    #viewport { width: 100%; height: 100%; display: block; }
+    #overlay-top {
+      position: absolute; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+    }
+    .info-card {
+      background: rgba(18, 24, 17, 0.86); border: 1px solid #596952;
+      padding: 10px 14px; font-size: 12px; line-height: 1.6; pointer-events: auto;
+      min-width: 280px; backdrop-filter: blur(4px);
+    }
+    .info-card h2 { margin: 0 0 6px; font-size: 15px; color: #ffb400; }
+    .stat-row { display: flex; justify-content: space-between; gap: 16px; }
+    .stat-row b { color: #9eff7a; font-family: Consolas, monospace; }
+    .toolbar {
+      display: flex; gap: 8px; pointer-events: auto;
+    }
+    .toolbar button {
+      padding: 7px 12px; background: rgba(24, 32, 23, 0.88); border: 1px solid #6b7c63;
+      color: #e6ece0; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .toolbar button.active { border-color: #ffb400; color: #ffb400; }
+    #anim-bar {
+      position: absolute; bottom: 16px; left: 16px; display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    #anim-bar button {
+      padding: 5px 10px; background: rgba(24, 32, 23, 0.88); border: 1px solid #ffb400;
+      color: #ffe38a; font-size: 12px; cursor: pointer;
+    }
+    #loading-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(16, 22, 15, 0.92); border: 1px solid #ffb400; color: #ffe38a;
+      padding: 12px 22px; font-size: 14px; font-weight: 700; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="side-head">
+        <h1>CS 1.6 高精度 3D 资产库</h1>
+        <p>实拍 HDRI 光照 · 鼠标左键旋转 / 滚轮缩放</p>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-cat="weapons">武器 (17)</button>
+        <button class="tab" data-cat="characters">人物装备 (5)</button>
+        <button class="tab" data-cat="props">扫描道具 (9)</button>
+        <button class="tab" data-cat="textures">1K 材质 (10)</button>
+      </div>
+      <div id="asset-list"></div>
+      <div class="side-foot">
+        <a class="btn" href="index.html">← 返回 CS 1.6 游戏</a>
+      </div>
+    </aside>
+
+    <main id="viewport-wrap">
+      <canvas id="viewport"></canvas>
+      <div id="overlay-top">
+        <div class="info-card">
+          <h2 id="info-title">请选择模型</h2>
+          <div class="stat-row"><span>用途定位</span><b id="info-role">-</b></div>
+          <div class="stat-row"><span>资源来源</span><b id="info-source">-</b></div>
+          <div class="stat-row"><span>三角面数</span><b id="info-tris">-</b></div>
+          <div class="stat-row"><span>网格 / 材质</span><b id="info-meshes">-</b></div>
+          <div class="stat-row"><span>骨骼 / 动画</span><b id="info-anims">-</b></div>
+          <div class="stat-row"><span>原始尺寸</span><b id="info-bounds">-</b></div>
+        </div>
+        <div class="toolbar">
+          <button id="btn-hdri-dust" class="active">☀ Dust2 沙漠 HDRI</button>
+          <button id="btn-hdri-ice">❄ Iceworld 雪山 HDRI</button>
+          <button id="btn-wire">网格线框</button>
+          <button id="btn-spin" class="active">自动旋转</button>
+        </div>
+      </div>
+      <div id="anim-bar"></div>
+      <div id="loading-badge">正在加载高精度模型...</div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from './vendor/three.module.min.js';
+    import { GLTFLoader } from './vendor/GLTFLoader.js';
+    import { DRACOLoader } from './vendor/DRACOLoader.js';
+    import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
+    import { RGBELoader } from './vendor/RGBELoader.js';
+    import { OrbitControls } from './vendor/OrbitControls.js';
+    import { ASSET_CATALOG } from './js/asset_catalog.js';
+
+    const canvas = document.getElementById('viewport');
+    const wrap = document.getElementById('viewport-wrap');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.02, 100);
+    camera.position.set(2.4, 1.4, 2.8);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.65, 0);
+
+    // Studio floor turntable + crisp shadow light
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 2.7, 0.08, 48),
+      new THREE.MeshStandardMaterial({ color: 0x262d24, roughness: 0.72, metalness: 0.18 })
+    );
+    floor.position.y = -0.04;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(6, 16, 0x55644e, 0x2c3429));
+
+    const sun = new THREE.DirectionalLight(0xfff4de, 1.5);
+    sun.position.set(4, 7, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun, new THREE.AmbientLight(0xffffff, 0.3));
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const rgbeLoader = new RGBELoader();
+    const texLoader = new THREE.TextureLoader();
+    const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('./vendor/draco/');
+    gltfLoader.setDRACOLoader(dracoLoader);
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+    const hdriCache = {};
+    async function loadHdri(which) {
+      const entry = ASSET_CATALOG.hdri.find(h => h.id === which) || ASSET_CATALOG.hdri[0];
+      document.getElementById('btn-hdri-dust').classList.toggle('active', which === 'dust2');
+      document.getElementById('btn-hdri-ice').classList.toggle('active', which === 'iceworld');
+      if (hdriCache[which]) {
+        scene.background = hdriCache[which].bg;
+        scene.environment = hdriCache[which].env;
+        return;
+      }
+      rgbeLoader.load(entry.path, (hdrTex) => {
+        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+        const envRT = pmrem.fromEquirectangular(hdrTex);
+        hdriCache[which] = { bg: hdrTex, env: envRT.texture };
+        scene.background = hdrTex;
+        scene.environment = envRT.texture;
+      });
+    }
+
+    let activeGroup = null;
+    let mixer = null;
+    let wireframe = false;
+    let autoSpin = true;
+    let activeCat = 'weapons';
+    let loadSeq = 0;
+
+    const loadingBadge = document.getElementById('loading-badge');
+    const animBar = document.getElementById('anim-bar');
+
+    function clearCurrent() {
+      if (activeGroup) { scene.remove(activeGroup); activeGroup = null; }
+      mixer = null;
+      animBar.innerHTML = '';
+    }
+
+    function setStats(item, tris, meshes, mats, bones, animNames, boundsStr) {
+      document.getElementById('info-title').textContent = item.name;
+      document.getElementById('info-role').textContent = item.role || '1K PBR 扫描材质';
+      document.getElementById('info-source').textContent = item.source;
+      document.getElementById('info-tris').textContent = tris.toLocaleString();
+      document.getElementById('info-meshes').textContent = `${meshes} 网格 / ${mats} 材质`;
+      document.getElementById('info-anims').textContent = `${bones} 骨骼 / ${animNames.length ? animNames.join(', ') : '静态'}`;
+      document.getElementById('info-bounds').textContent = boundsStr;
+    }
+
+    function loadModelItem(item) {
+      const mySeq = ++loadSeq;
+      clearCurrent();
+      loadingBadge.style.display = 'block';
+      loadingBadge.textContent = `正在加载 ${item.name} (${item.sizeKB} KB)...`;
+
+      gltfLoader.load(item.path, (gltf) => {
+        if (mySeq !== loadSeq) return; // Ignore stale async load if user switched item/tab!
+        loadingBadge.style.display = 'none';
+        const root = gltf.scene;
+
+        let tris = 0, meshCount = 0, boneCount = 0;
+        const matSet = new Set();
+        root.traverse(obj => {
+          if (obj.isBone) boneCount++;
+          if (obj.isMesh) {
+            meshCount++;
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            const g = obj.geometry;
+            if (g) {
+              tris += g.index ? Math.floor(g.index.count / 3) : Math.floor(g.attributes.position.count / 3);
+            }
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => { if (m) { m.wireframe = wireframe; matSet.add(m); } });
+          }
+        });
+
+        // Embedded animations (start Idle pose FIRST so SkinnedMesh bounds reflect the live pose!)
+        const animNames = (gltf.animations || []).map(a => a.name);
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer = new THREE.AnimationMixer(root);
+          const playClip = (clip) => {
+            mixer.stopAllAction();
+            mixer.clipAction(clip).play();
+          };
+          const idleClip = gltf.animations.find(a => /idle/i.test(a.name)) || gltf.animations[0];
+          playClip(idleClip);
+          mixer.update(0.05);
+          gltf.animations.forEach((clip) => {
+            const b = document.createElement('button');
+            b.textContent = `▶ ${clip.name} (${clip.duration.toFixed(2)}s)`;
+            b.onclick = () => playClip(clip);
+            animBar.appendChild(b);
+          });
+        }
+
+        // Compute tight posed visual bounds from visible Mesh/SkinnedMesh vertices (ignoring stray bones/helpers)
+        function computeVisualBox(target) {
+          target.updateMatrixWorld(true);
+          const box = new THREE.Box3();
+          const tmpBox = new THREE.Box3();
+          const v = new THREE.Vector3();
+          target.traverse(obj => {
+            if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes?.position) return;
+            if (obj.isSkinnedMesh && obj.skeleton) {
+              obj.skeleton.update();
+              const pos = obj.geometry.attributes.position;
+              const step = Math.max(1, Math.floor(pos.count / 4500));
+              for (let i = 0; i < pos.count; i += step) {
+                v.fromBufferAttribute(pos, i);
+                obj.applyBoneTransform(i, v);
+                v.applyMatrix4(obj.matrixWorld);
+                box.expandByPoint(v);
+              }
+            } else {
+              if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+              if (obj.geometry.boundingBox) {
+                tmpBox.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
+                box.union(tmpBox);
+              }
+            }
+          });
+          if (box.isEmpty()) box.setFromObject(target);
+          return box;
+        }
+
+        // Auto-normalize onto turntable cleanly so EVERY static & skinned model fills the frame dead-center!
+        const rawBox = computeVisualBox(root);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
+        const scale = 1.95 / maxDim;
+
+        const pivot = new THREE.Group();
+        root.scale.multiplyScalar(scale);
+        const scaledBox = computeVisualBox(root);
+        const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+        root.position.x -= scaledCenter.x;
+        root.position.y -= scaledBox.min.y;
+        root.position.z -= scaledCenter.z;
+        pivot.add(root);
+        scene.add(pivot);
+        activeGroup = pivot;
+
+        // Frame camera cleanly with OrbitControls damping temporarily disabled so it snaps dead-center!
+        const finalBox = computeVisualBox(pivot);
+        const sphere = finalBox.getBoundingSphere(new THREE.Sphere());
+        const dist = Math.max(1.85, sphere.radius * 2.15);
+        controls.enableDamping = false;
+        controls.target.copy(sphere.center);
+        camera.position.set(sphere.center.x + dist * 0.72, sphere.center.y + dist * 0.34, sphere.center.z + dist * 0.78);
+        camera.lookAt(sphere.center);
+        controls.update();
+        controls.enableDamping = true;
+
+        setStats(
+          item, tris, meshCount, matSet.size, boneCount, animNames,
+          `${rawSize.x.toFixed(2)} x ${rawSize.y.toFixed(2)} x ${rawSize.z.toFixed(2)}`
+        );
+      }, undefined, (err) => {
+        loadingBadge.textContent = `加载失败: ${err.message || err}`;
+      });
+    }
+
+    function loadTextureItem(item) {
+      ++loadSeq;
+      clearCurrent();
+      loadingBadge.style.display = 'none';
+      const loadMap = (name, isColor) => {
+        const t = texLoader.load(`${item.dir}/${name}`);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2, 2);
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      const mat = new THREE.MeshStandardMaterial({
+        map: loadMap('diff.jpg', true),
+        normalMap: loadMap('nor.jpg', false),
+        normalScale: new THREE.Vector2(1.2, 1.2),
+        roughnessMap: loadMap('rough.jpg', false),
+        roughness: 1.0,
+        metalness: item.id === 'dust_metal' ? 0.65 : 0.05,
+        wireframe
+      });
+      const grp = new THREE.Group();
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.75, 48, 48), mat);
+      sphere.position.set(-0.85, 0.80, 0);
+      sphere.castShadow = true;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.25), mat);
+      wall.position.set(0.85, 0.70, 0);
+      wall.castShadow = true;
+      grp.add(sphere, wall);
+      scene.add(grp);
+      activeGroup = grp;
+      controls.target.set(0, 0.75, 0);
+      camera.position.set(0, 1.35, 3.1);
+      controls.update();
+      setStats(item, 4620, 2, 1, 0, [], '1024 x 1024 PBR (Diff+Nor+Rough)');
+    }
+
+    function renderList() {
+      const list = document.getElementById('asset-list');
+      list.innerHTML = '';
+      const arr = ASSET_CATALOG[activeCat] || [];
+      arr.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'item' + (idx === 0 ? ' active' : '');
+        btn.innerHTML = `<div class="item-title">${item.name}</div><div class="item-meta"><span>${item.role || '1K PBR'}</span><span>${item.sizeKB ? item.sizeKB + ' KB' : '1K JPG'}</span></div>`;
+        btn.onclick = () => {
+          list.querySelectorAll('.item').forEach(el => el.classList.remove('active'));
+          btn.classList.add('active');
+          if (activeCat === 'textures') loadTextureItem(item);
+          else loadModelItem(item);
+        };
+        list.appendChild(btn);
+      });
+      if (arr[0]) {
+        if (activeCat === 'textures') loadTextureItem(arr[0]);
+        else loadModelItem(arr[0]);
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(t => {
+      t.onclick = () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        activeCat = t.dataset.cat;
+        renderList();
+      };
+    });
+
+    document.getElementById('btn-hdri-dust').onclick = () => loadHdri('dust2');
+    document.getElementById('btn-hdri-ice').onclick = () => loadHdri('iceworld');
+    document.getElementById('btn-wire').onclick = (e) => {
+      wireframe = !wireframe;
+      e.target.classList.toggle('active', wireframe);
+      if (activeGroup) activeGroup.traverse(o => { if (o.isMesh && o.material) o.material.wireframe = wireframe; });
+    };
+    document.getElementById('btn-spin').onclick = (e) => {
+      autoSpin = !autoSpin;
+      e.target.classList.toggle('active', autoSpin);
+    };
+
+    function resize() {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    loadHdri('dust2');
+    renderList();
+
+    const clock = new THREE.Clock();
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, clock.getDelta());
+      if (mixer) mixer.update(dt);
+      if (activeGroup && autoSpin) activeGroup.rotation.y += dt * 0.45;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    loop();
+
+    // Expose quick inspector hook for automated QA
+    window.gallery = { selectCategory: (c) => { document.querySelector(`.tab[data-cat="${c}"]`)?.click(); }, ASSET_CATALOG };
+  </script>
+</body>
+</html>

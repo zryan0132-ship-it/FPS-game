@@ -1,0 +1,906 @@
+/* Counter-Strike 1.6 Authentic GoldSrc / VGUI 2003 Aesthetic */
+:root {
+  --vgui-bg: rgba(46, 56, 42, 0.94);
+  --vgui-dark: rgba(24, 30, 22, 0.92);
+  --vgui-border-hi: #7c8d72;
+  --vgui-border-lo: #1b2119;
+  --vgui-text: #d8ded3;
+  --vgui-gold: #c9b458;
+  --hud-amber: #ffb400;
+  --hud-amber-glow: rgba(255, 180, 0, 0.45);
+  --hud-red: #ff3b30;
+  --ct-blue: #8ec5ff;
+  --t-red: #ff7a5c;
+}
+
+* { box-sizing: border-box; user-select: none; }
+input, textarea { user-select: text; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #0d100c;
+  font-family: "Microsoft YaHei", "Segoe UI", Tahoma, Arial, sans-serif;
+  color: var(--vgui-text);
+}
+
+.hidden { display: none !important; }
+
+#game-canvas-wrap {
+  position: fixed; inset: 0; z-index: 1;
+}
+#game-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+/* ================= VGUI Panel Primitives ================= */
+.vgui-window {
+  background: var(--vgui-bg);
+  border-top: 2px solid var(--vgui-border-hi);
+  border-left: 2px solid var(--vgui-border-hi);
+  border-right: 2px solid var(--vgui-border-lo);
+  border-bottom: 2px solid var(--vgui-border-lo);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
+  color: var(--vgui-text);
+}
+
+.vgui-header {
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: var(--vgui-gold);
+  background: rgba(20, 26, 18, 0.55);
+  border-bottom: 1px solid var(--vgui-border-lo);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vgui-btn {
+  background: #46533f;
+  color: #e6ece1;
+  border-top: 1px solid var(--vgui-border-hi);
+  border-left: 1px solid var(--vgui-border-hi);
+  border-right: 1px solid var(--vgui-border-lo);
+  border-bottom: 1px solid var(--vgui-border-lo);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.1s;
+  text-align: left;
+}
+.vgui-btn:hover { background: #5a6a51; color: #fff; }
+.vgui-btn:active { background: #364131; }
+.vgui-btn.primary {
+  background: #5c6e46;
+  color: #ffe28a;
+  font-size: 15px;
+  text-align: center;
+  padding: 11px 18px;
+}
+.vgui-btn.primary:hover { background: #6e8353; color: #fff2b2; }
+
+.vgui-input, .vgui-select {
+  background: #222920;
+  color: #e4eadf;
+  border-top: 1px solid #141913;
+  border-left: 1px solid #141913;
+  border-right: 1px solid #6b7a62;
+  border-bottom: 1px solid #6b7a62;
+  padding: 6px 8px;
+  font-size: 13px;
+  outline: none;
+}
+
+.key-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 5px;
+  background: #232a20; border: 1px solid #75866b;
+  color: var(--hud-amber); font-family: Consolas, monospace; font-size: 12px;
+  font-weight: 700; margin-right: 10px;
+}
+
+/* ================= Main Menu (Classic CS 1.6 Layout) ================= */
+#main-menu {
+  position: fixed; inset: 0; z-index: 40;
+  background: linear-gradient(105deg, rgba(16, 22, 14, 0.88) 0%, rgba(20, 26, 18, 0.62) 48%, rgba(12, 16, 11, 0.72) 100%);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 40px 64px;
+  overflow-y: auto;
+}
+
+.menu-left {
+  display: flex; flex-direction: column; gap: 14px; max-width: 390px;
+}
+
+.cs-logo {
+  margin-bottom: 18px;
+}
+.cs-logo-sub {
+  font-size: 12px; letter-spacing: 3px; color: #aebc9f; text-transform: uppercase;
+}
+.cs-logo-title {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 52px; line-height: 1.02; letter-spacing: 2px;
+  color: #f0dfb2;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85), 0 0 12px rgba(255, 180, 0, 0.25);
+}
+.cs-logo-ver {
+  display: inline-block; margin-top: 4px; padding: 2px 8px;
+  background: rgba(255, 180, 0, 0.16); border: 1px solid rgba(255, 180, 0, 0.5);
+  color: var(--hud-amber); font-size: 12px; font-weight: 700; letter-spacing: 1px;
+}
+
+.menu-nav-btn {
+  background: transparent; border: none; color: #dbe2d3;
+  font-size: 20px; font-weight: 700; text-align: left;
+  padding: 6px 0; cursor: pointer; letter-spacing: 1px;
+  text-shadow: 0 2px 6px #000;
+  transition: color 0.12s, transform 0.12s;
+}
+.menu-nav-btn:hover { color: var(--hud-amber); transform: translateX(6px); }
+
+.menu-create-panel {
+  width: 440px; padding-bottom: 16px;
+}
+.form-grid {
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+}
+.form-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 13px;
+}
+.form-row label { color: #c7d1bf; min-width: 112px; }
+.form-row .vgui-input, .form-row .vgui-select { flex: 1; }
+.range-wrap { display: flex; align-items: center; gap: 8px; flex: 1; }
+.range-wrap input { flex: 1; accent-color: var(--hud-amber); }
+.range-wrap span { min-width: 38px; text-align: right; color: var(--hud-amber); font-family: Consolas, monospace; }
+.xhair-controls {
+  display: flex; flex-wrap: wrap; gap: 6px 8px; flex: 1; align-items: center;
+}
+.xhair-chk {
+  min-width: auto !important;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 12px; color: #d8e2d0; cursor: pointer; white-space: nowrap;
+}
+.xhair-chk input { accent-color: var(--hud-amber); margin: 0; cursor: pointer; }
+
+/* ================= Team / Class / Buy / Controls Modals ================= */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 45;
+  background: rgba(8, 12, 8, 0.58);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.team-window { width: 520px; }
+.team-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.vgui-choice {
+  display: flex; align-items: center; padding: 12px 14px;
+}
+.choice-name { font-size: 14px; font-weight: 700; color: #f0f4ec; }
+.choice-desc { font-size: 12px; color: #adb8a4; margin-top: 2px; }
+
+/* Buy Menu */
+.buy-window { width: 720px; max-width: 94vw; max-height: 90vh; display: flex; flex-direction: column; }
+.buy-body {
+  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; padding: 16px;
+  overflow-y: auto;
+}
+.buy-list { display: flex; flex-direction: column; gap: 7px; }
+.buy-item {
+  display: flex; align-items: center; justify-content: flex-start; width: 100%;
+}
+.buy-item .item-label { flex: 1; }
+.buy-item .item-owned-tag {
+  color: #7dff8d; font-size: 11px; font-weight: 700; margin-right: 8px;
+  background: rgba(30, 82, 38, 0.55); border: 1px solid rgba(125, 255, 141, 0.45);
+  padding: 1px 6px;
+}
+.buy-item .item-price {
+  color: var(--hud-amber); font-family: Consolas, monospace; font-weight: 700;
+}
+.buy-item.owned { border-color: rgba(125, 255, 141, 0.45); }
+.buy-item.refundable { border-right: 2px solid rgba(255, 198, 72, 0.72); }
+.buy-item .item-refund-tag {
+  color: #ffd978; font-size: 10px; font-weight: 700; margin-right: 8px;
+  background: rgba(78, 56, 16, 0.65); border: 1px solid rgba(255, 198, 72, 0.5);
+  padding: 1px 5px; white-space: nowrap;
+}
+.buy-item.unaffordable { opacity: 0.45; }
+.buy-extra { background: #364131; }
+.buy-refund {
+  background: rgba(66, 52, 22, 0.92);
+  border-top: 1px solid rgba(255, 208, 92, 0.65);
+  border-left: 1px solid rgba(255, 208, 92, 0.65);
+  color: #ffe294;
+}
+.buy-refund:hover { background: rgba(94, 72, 26, 0.96); color: #fff5cc; }
+
+.buy-preview {
+  background: var(--vgui-dark);
+  border: 1px solid #242b21;
+  padding: 14px; font-size: 13px; line-height: 1.6;
+}
+.preview-title {
+  color: var(--hud-amber); font-size: 15px; font-weight: 700;
+  margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #3c4738;
+}
+.preview-stat {
+  display: flex; justify-content: space-between; padding: 4px 0;
+  border-bottom: 1px dashed rgba(120, 140, 110, 0.2);
+}
+.preview-stat b { color: #f5f9f1; font-family: Consolas, monospace; }
+.preview-note {
+  margin-top: 12px; padding: 8px; background: rgba(255, 180, 0, 0.09);
+  border-left: 3px solid var(--hud-amber); color: #e2d39c; font-size: 12px;
+}
+
+/* ================= Authentic CS 1.6 HUD ================= */
+#hud {
+  position: fixed; inset: 0; z-index: 15; pointer-events: none;
+}
+
+/* Top-Left Circular Radar */
+#radar-wrap {
+  position: absolute; top: 14px; left: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+#radar-canvas {
+  border-radius: 50%;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+#radar-callout {
+  background: rgba(15, 24, 15, 0.72);
+  border: 1px solid rgba(150, 185, 140, 0.4);
+  padding: 2px 10px; font-size: 12px; font-weight: 700; color: #c7e6be;
+  letter-spacing: 0.4px;
+}
+#hud-fps {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #9eff7a;
+  text-shadow: 1px 1px 2px #000;
+  opacity: 0.9;
+  letter-spacing: 0.3px;
+}
+
+/* Top-Right Killfeed */
+#killfeed {
+  position: absolute; top: 16px; right: 18px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+}
+.kf-row {
+  background: rgba(14, 18, 13, 0.72);
+  border-left: 2px solid rgba(255, 180, 0, 0.55);
+  padding: 4px 10px; font-size: 13px; font-weight: 700;
+  text-shadow: 0 1px 2px #000;
+}
+.kf-row.kf-player {
+  background: rgba(42, 34, 16, 0.86);
+  border-left: 3px solid var(--hud-amber);
+  box-shadow: 0 0 10px rgba(255, 180, 0, 0.25);
+}
+.ct-name { color: var(--ct-blue); }
+.t-name  { color: var(--t-red); }
+.kf-weap { color: #d9dfcf; font-family: Consolas, monospace; font-size: 12px; margin: 0 4px; }
+.kf-hs   { color: #ff4747; font-size: 12px; margin-right: 4px; }
+.kf-wb   { color: #f0b849; font-size: 11px; margin-right: 4px; }
+
+/* Radio Messages (Left Dock above Vitals Card — crisp over bright snow & sand!) */
+#radio-box {
+  position: absolute; left: 16px; bottom: 118px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  max-width: 340px;
+}
+.radio-line {
+  font-size: 12px; font-weight: 700; color: #ffe388;
+  background: rgba(11, 16, 14, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-left: 2px solid var(--hud-amber);
+  border-radius: 3px;
+  padding: 2px 8px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+}
+
+/* Right Weapon Slot Strip (Docked cleanly above Bottom-Right Weapon Card, clears reload bar!) */
+#weapon-slots {
+  position: absolute; right: 16px; bottom: 140px;
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-end;
+}
+.w-slot {
+  background: rgba(12, 16, 14, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-right: 2px solid rgba(255, 180, 0, 0.32);
+  border-radius: 3px;
+  padding: 3px 9px; font-size: 12px; color: #cfd8cc;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  text-shadow: 0 1px 2px #000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.w-slot span { font-weight: 700; margin-right: 6px; color: var(--hud-amber); }
+.w-slot.active {
+  background: linear-gradient(90deg, rgba(22, 28, 22, 0.86) 0%, rgba(56, 44, 16, 0.90) 100%);
+  border-color: rgba(255, 180, 0, 0.75);
+  border-right: 3px solid var(--hud-amber);
+  color: #fff0b3; font-weight: 700;
+}
+
+/* Center Notices, CS2 Round End MVP Banner + Combat Damage Report Stack & Plant/Defuse Bar */
+#top-center-stack {
+  position: absolute; top: 12%; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: 470px; max-width: 90vw;
+  pointer-events: none; z-index: 16;
+}
+#round-banner {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(22, 28, 21, 0.94) 0%, rgba(13, 18, 13, 0.90) 100%);
+  border: 1px solid rgba(255, 180, 0, 0.42);
+  border-top: 3px solid var(--hud-amber);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(0, 0, 0, 0.45);
+  padding: 12px 18px 11px;
+  text-align: center;
+  animation: rbSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#round-banner.rb-ct {
+  border-top-color: var(--ct-blue);
+  border-color: rgba(142, 197, 255, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 22px rgba(91, 182, 255, 0.22);
+}
+#round-banner.rb-t {
+  border-top-color: var(--t-red);
+  border-color: rgba(255, 122, 92, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 22px rgba(255, 122, 92, 0.22);
+}
+.rb-winner {
+  font-size: 19px; font-weight: 800; letter-spacing: 1.2px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+#round-banner.rb-ct .rb-winner { color: var(--ct-blue); }
+#round-banner.rb-t  .rb-winner { color: var(--t-red); }
+.rb-reason {
+  margin-top: 3px; font-size: 13px; font-weight: 600; color: #e5ebd8;
+  text-shadow: 0 1px 3px #000;
+}
+.rb-footer {
+  margin-top: 9px; padding-top: 7px;
+  border-top: 1px solid rgba(155, 175, 145, 0.24);
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  flex-wrap: wrap; font-size: 12px; font-family: Consolas, "Microsoft YaHei", monospace;
+}
+.rb-mvp {
+  color: #ffe082; font-weight: 700;
+}
+.rb-dmg {
+  color: #b7e6b0; font-weight: 700;
+}
+@keyframes rbSlideIn {
+  from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* CS2 Combat Damage Report Card (Death / Spectator & Round-End) */
+#damage-report {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(16, 22, 16, 0.90) 0%, rgba(11, 15, 11, 0.88) 100%);
+  border: 1px solid rgba(145, 172, 136, 0.36);
+  border-left: 3px solid var(--hud-amber);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.64);
+  padding: 7px 12px 8px;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+  animation: rbSlideIn 0.2s ease-out both;
+}
+.dr-header {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.6px;
+  color: var(--vgui-gold);
+  padding-bottom: 4px; margin-bottom: 4px;
+  border-bottom: 1px solid rgba(145, 172, 136, 0.22);
+}
+.dr-row {
+  display: grid; grid-template-columns: minmax(90px, 1.1fr) auto auto;
+  align-items: center; gap: 10px;
+  font-size: 12px; padding: 2px 0;
+  border-bottom: 1px dashed rgba(140, 160, 132, 0.14);
+}
+.dr-row:last-child { border-bottom: none; }
+.dr-enemy {
+  font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dr-tag {
+  font-size: 10px; font-weight: 700; padding: 0 4px; margin-left: 4px; border-radius: 2px;
+}
+.dr-tag-kill { background: rgba(74, 180, 92, 0.25); color: #8dff9e; border: 1px solid rgba(110, 230, 128, 0.45); }
+.dr-tag-killer { background: rgba(255, 68, 58, 0.24); color: #ff8075; border: 1px solid rgba(255, 92, 82, 0.5); }
+.dr-col { white-space: nowrap; font-size: 11px; color: #c7d1bf; }
+.dr-col.dr-dim { opacity: 0.42; }
+.dr-given { color: #8dff9e; font-weight: 800; }
+.dr-taken { color: #ff776b; font-weight: 800; }
+
+/* CS2 Bottom-Center Kill-Streak Card Tracker (docked cleanly right above compact match pill!) */
+#kill-cards {
+  position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+  pointer-events: none;
+}
+.kill-card {
+  width: 24px; height: 30px;
+  background: linear-gradient(180deg, rgba(38, 44, 34, 0.92) 0%, rgba(18, 22, 16, 0.94) 100%);
+  border: 1px solid rgba(255, 180, 0, 0.65);
+  border-bottom: 2px solid var(--hud-amber);
+  border-radius: 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #ffe28a; font-size: 13px; font-weight: 800; line-height: 1;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), 0 0 8px rgba(255, 180, 0, 0.28);
+  transform: skewX(-6deg);
+  animation: kcPop 0.22s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.kill-card.kc-hs {
+  border-color: rgba(255, 92, 72, 0.85);
+  border-bottom-color: #ff453a;
+  color: #ff6959;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7), 0 0 11px rgba(255, 69, 58, 0.45);
+}
+#kill-cards.kc-ace .kill-card {
+  border-color: #ffe066;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 212, 72, 0.58);
+}
+.kill-card span {
+  transform: skewX(6deg);
+}
+@keyframes kcPop {
+  0%   { opacity: 0; transform: skewX(-6deg) translateY(8px) scale(0.65); }
+  100% { opacity: 1; transform: skewX(-6deg) translateY(0) scale(1); }
+}
+
+#center-notice {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  background: rgba(16, 22, 15, 0.78);
+  border: 1px solid rgba(255, 180, 0, 0.55);
+  color: #ffe08a; padding: 8px 22px; font-size: 17px; font-weight: 700;
+  text-shadow: 0 2px 4px #000; letter-spacing: 0.6px;
+}
+
+#interact-hint {
+  position: absolute; bottom: 26%; left: 50%; transform: translateX(-50%);
+  background: rgba(18, 24, 16, 0.82);
+  border: 1px solid var(--hud-amber);
+  color: #ffe28a; padding: 6px 16px; font-size: 14px; font-weight: 700;
+}
+
+#action-bar-wrap {
+  position: absolute; top: 61%; left: 50%; transform: translateX(-50%);
+  width: 280px; background: rgba(12, 16, 12, 0.82);
+  border: 1px solid var(--hud-amber); padding: 8px 10px;
+}
+#action-bar-label {
+  font-size: 12px; color: var(--hud-amber); text-align: center; margin-bottom: 6px; font-weight: 700;
+}
+.action-bar-track {
+  width: 100%; height: 10px; background: rgba(255, 180, 0, 0.16);
+}
+#action-bar-fill {
+  height: 100%; width: 0%; background: var(--hud-amber);
+  box-shadow: 0 0 8px var(--hud-amber-glow);
+}
+
+#spectate-banner {
+  position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+  background: rgba(15, 18, 15, 0.85); border: 1px solid #8a9b80;
+  padding: 6px 18px; font-size: 14px; font-weight: 700; color: #f5dc82;
+}
+
+/* ================= Unified BattleBit × CS2 Tactical Bottom HUD Frame ================= */
+.hud-bottom-left, .hud-bottom-center, .hud-bottom-right {
+  position: absolute; bottom: 14px;
+  color: var(--hud-amber);
+  font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+}
+
+.hud-card {
+  background: linear-gradient(180deg, rgba(13, 18, 16, 0.84) 0%, rgba(9, 13, 11, 0.90) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 2px solid rgba(255, 180, 0, 0.68);
+  border-radius: 4px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Bottom-Left: Vitals Card + Status Pills */
+.hud-bottom-left {
+  left: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.hud-badges {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+}
+.badge-buy, .badge-bomb, .badge-defuse {
+  padding: 2px 8px; border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px #000;
+}
+.badge-buy    { color: #78ff8c; background: rgba(12, 34, 18, 0.86); border: 1px solid rgba(92, 235, 118, 0.65); }
+.badge-bomb   { color: #ff7761; background: rgba(46, 14, 12, 0.88); border: 1px solid rgba(255, 95, 72, 0.72); }
+.badge-defuse { color: #7ed0ff; background: rgba(11, 28, 46, 0.86); border: 1px solid rgba(110, 198, 255, 0.65); }
+
+.hud-vitals-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 14px 8px;
+}
+.hud-vital-slot {
+  display: flex; flex-direction: column; gap: 4px; min-width: 78px;
+}
+.hud-vital-top {
+  display: flex; align-items: baseline; gap: 6px;
+  text-shadow: 0 0 8px var(--hud-amber-glow), 0 2px 3px #000;
+}
+.hud-card-sep {
+  width: 1px; height: 36px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.hud-icon { font-size: 17px; line-height: 1; }
+.hud-icon-hp { color: #72ee8a; text-shadow: 0 0 6px rgba(94, 232, 122, 0.45); }
+.hud-icon-ap { color: #7acaff; text-shadow: 0 0 6px rgba(110, 198, 255, 0.42); }
+.hud-num { font-size: 31px; font-weight: 800; line-height: 1; color: #f6f8f2; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); }
+.hud-num.low-hp { color: var(--hud-red); text-shadow: 0 0 10px rgba(255, 59, 48, 0.75); }
+.hud-num-ap { color: #cde8ff; }
+
+.hud-micro-track {
+  width: 100%; height: 3px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.hud-micro-fill {
+  height: 100%; border-radius: 2px;
+  transition: width 0.12s ease-out, background-color 0.15s ease;
+}
+.hp-fill { background: #5ee87a; box-shadow: 0 0 6px rgba(94, 232, 122, 0.45); }
+.hp-fill.hp-mid { background: #ffb400; box-shadow: 0 0 6px rgba(255, 180, 0, 0.45); }
+.hp-fill.hp-low { background: #ff453a; box-shadow: 0 0 7px rgba(255, 69, 58, 0.65); }
+.ap-fill { background: #6ec6ff; box-shadow: 0 0 6px rgba(110, 198, 255, 0.45); }
+
+/* Bottom-Center: Ultra-Compact Match Pill (never crowds ADS receiver!) */
+.hud-bottom-center {
+  left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 6px 16px;
+}
+.hud-team-score {
+  font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 3px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.hud-team-score b { font-size: 16px; margin: 0 2px; }
+.hud-clock-col {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 62px;
+}
+#hud-clock {
+  font-size: 23px; font-weight: 800; line-height: 1.02; color: #ffcf54;
+  text-shadow: 0 0 8px rgba(255, 180, 0, 0.35), 0 1px 3px #000;
+}
+#hud-clock.bomb-alert { color: #ff453a; animation: pulseBomb 0.6s infinite; }
+#hud-round-label {
+  font-size: 10px; font-weight: 700; color: #cfd8c8; letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+@keyframes pulseBomb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* Bottom-Right: Unified Weapon, Ammo, Economy & Keycap Card (100% crisp on snow & sand!) */
+.hud-bottom-right {
+  right: 16px; display: flex; flex-direction: column; align-items: flex-end;
+}
+.hud-weapon-card {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+  padding: 7px 13px 8px;
+  min-width: 228px;
+}
+.hud-weapon-top {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+#hud-weapon-name {
+  font-size: 12px; font-weight: 800; color: #f0f4ec; letter-spacing: 0.3px;
+  white-space: nowrap; text-shadow: 0 1px 2px #000;
+}
+.hud-money-row {
+  display: flex; align-items: baseline; gap: 6px; white-space: nowrap;
+}
+#hud-money {
+  font-size: 15px; font-weight: 800; color: #84ff70;
+  text-shadow: 0 0 6px rgba(100, 255, 80, 0.30), 0 1px 2px #000;
+}
+.hud-money-delta { font-size: 12px; font-weight: 800; }
+.hud-money-delta.plus  { color: #5dff6d; }
+.hud-money-delta.minus { color: #ff574d; }
+
+.hud-ammo-box {
+  display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;
+  padding: 1px 0;
+}
+#hud-ammo-clip {
+  font-size: 32px; font-weight: 800; line-height: 1; color: #ffcf54;
+  text-shadow: 0 0 8px rgba(255, 180, 0, 0.35), 0 2px 3px #000;
+}
+#hud-ammo-clip.low-ammo { color: var(--hud-red); text-shadow: 0 0 10px rgba(255, 59, 48, 0.78); }
+#hud-ammo-clip.reloading-dim { opacity: 0.52; }
+.hud-ammo-sep { font-size: 18px; color: rgba(255, 255, 255, 0.34); font-weight: 700; }
+#hud-ammo-reserve { font-size: 19px; font-weight: 700; color: #c9d4c4; }
+
+#hud-reload-bar {
+  width: 100%; height: 4px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+#hud-reload-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, #e09100, #ffd85c);
+  box-shadow: 0 0 6px var(--hud-amber-glow);
+}
+.hud-weapon-meta {
+  display: flex; justify-content: flex-end; padding-top: 2px;
+}
+.hud-fire-pills {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px;
+}
+.hud-key-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; color: #e2ebe0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.hud-key-pill kbd {
+  font-family: Consolas, monospace;
+  font-size: 10px; font-weight: 800;
+  color: #ffd35c;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 198, 72, 0.42);
+  border-radius: 2px;
+  padding: 0 4px;
+}
+.hud-key-pill.hud-key-active {
+  background: rgba(255, 180, 0, 0.20);
+  border-color: rgba(255, 198, 72, 0.72);
+  color: #fff2be;
+}
+.hud-key-pill.hud-key-warn {
+  background: rgba(255, 92, 64, 0.20);
+  border-color: rgba(255, 118, 92, 0.65);
+  color: #ffd2c8;
+}
+
+/* ================= Crosshair, Hitmarker, Damage Dir, Scope, Smoke, Flash ================= */
+#crosshair {
+  position: fixed; top: 50%; left: 50%; z-index: 16; pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate3d(0px, 0px, 0);
+}
+.xh-line {
+  position: absolute; background: #3cff3c;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.82), 0 0 2px rgba(0, 0, 0, 0.88);
+  will-change: transform;
+}
+#xh-top, #xh-bottom { width: 2px; height: 10px; left: 0; top: 0; }
+#xh-left, #xh-right { width: 10px; height: 2px; left: 0; top: 0; }
+.xh-dot {
+  position: absolute; width: 2px; height: 2px; left: 0; top: 0;
+  transform: translate3d(-50%, -50%, 0);
+  background: #3cff3c;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.86), 0 0 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+/* Crisp 4-Tick Combat Hitmarker */
+#hitmarker {
+  position: fixed; top: 50%; left: 50%; width: 32px; height: 32px;
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  z-index: 17; pointer-events: none; opacity: 0;
+  will-change: transform, opacity;
+}
+.hm-tick {
+  position: absolute; width: 9px; height: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.95);
+  top: 50%; left: 50%; transform-origin: center;
+}
+.hm-tl { transform: translate(-50%, -50%) rotate(45deg) translateX(-9px); }
+.hm-tr { transform: translate(-50%, -50%) rotate(-45deg) translateX(9px); }
+.hm-bl { transform: translate(-50%, -50%) rotate(-45deg) translateX(-9px); }
+.hm-br { transform: translate(-50%, -50%) rotate(45deg) translateX(9px); }
+#hitmarker.hm-head .hm-tick { background: #ffb833; height: 2.5px; width: 11px; box-shadow: 0 0 5px rgba(255, 140, 0, 0.9); }
+#hitmarker.hm-kill .hm-tick { background: #ff3b30; height: 2.5px; width: 12px; box-shadow: 0 0 6px rgba(255, 45, 32, 0.95); }
+
+/* Rotating Directional Damage Arc Indicator */
+#damage-dir {
+  position: fixed; top: 50%; left: 50%; width: 240px; height: 240px;
+  margin: -120px 0 0 -120px;
+  z-index: 17; pointer-events: none; opacity: 0;
+  transform-origin: center center;
+}
+.damage-arc {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 92px; height: 22px;
+  border-top: 6px solid rgba(255, 38, 32, 0.94);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  filter: drop-shadow(0 0 7px rgba(255, 30, 20, 0.85));
+}
+
+/* Authentic AWP / Scout Sniper Scope (closest-side keeps circle crisp on ultrawide!) */
+#scope-overlay {
+  position: fixed; inset: 0; z-index: 17; pointer-events: none;
+  background: radial-gradient(circle closest-side at center, transparent 82%, #000 84.5%, #000 100%);
+}
+.scope-h {
+  position: absolute; top: 50%; left: 0; right: 0; height: 1.5px; background: #000;
+}
+.scope-v {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; background: #000;
+}
+.scope-dot {
+  position: absolute; top: 50%; left: 50%; width: 4px; height: 4px;
+  transform: translate(-50%, -50%); border-radius: 50%; background: #ff2626;
+}
+
+#smoke-overlay {
+  position: fixed; inset: 0; z-index: 15; pointer-events: none;
+  background: radial-gradient(circle at center, rgba(180, 188, 184, 0.90) 0%, rgba(148, 156, 152, 0.97) 72%, rgba(124, 132, 128, 1.0) 100%);
+  opacity: 0;
+  transition: opacity 0.08s linear;
+}
+#flash-overlay {
+  position: fixed; inset: 0; z-index: 18; pointer-events: none;
+  background: #ffffff; opacity: 0;
+}
+#damage-overlay {
+  position: fixed; inset: 0; z-index: 16; pointer-events: none;
+  box-shadow: inset 0 0 110px 38px rgba(215, 16, 16, 0.85);
+  opacity: 0;
+}
+
+#click-to-lock {
+  position: fixed; inset: 0; z-index: 25;
+  background: transparent;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 12px;
+  cursor: pointer; pointer-events: auto;
+}
+#click-to-lock.spectating {
+  padding-top: 56px;
+}
+.lock-pill {
+  background: rgba(20, 26, 19, 0.84); border: 1px solid var(--hud-amber);
+  padding: 6px 16px; color: #ffe38f; font-size: 12px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* ================= Tab Scoreboard (Classic CS 1.6) ================= */
+#scoreboard {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 35; width: 790px; max-width: 94vw;
+  background: rgba(18, 22, 16, 0.92);
+  border: 2px solid #728268;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.sb-top {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--hud-amber); font-weight: 700; font-size: 15px;
+  padding-bottom: 8px; border-bottom: 1px solid #495743; margin-bottom: 10px;
+}
+.sb-section-head {
+  display: flex; justify-content: space-between;
+  font-weight: 800; padding: 5px 8px; margin-top: 6px;
+}
+.sb-section-head.ct { color: var(--ct-blue); border-bottom: 1px solid rgba(142, 197, 255, 0.45); }
+.sb-section-head.t  { color: var(--t-red);   border-bottom: 1px solid rgba(255, 122, 92, 0.45); }
+
+.sb-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+.sb-table th {
+  text-align: left; font-size: 11px; color: #9aa792; padding: 4px 8px; font-weight: 600; white-space: nowrap;
+}
+.sb-table td { padding: 4px 8px; border-bottom: 1px solid rgba(120, 140, 110, 0.14); white-space: nowrap; }
+.sb-name { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.sb-num { font-family: Consolas, monospace; color: #dce4d6; }
+.sb-adr { color: #b9e8b0; font-weight: 700; }
+.sb-hs  { color: #ffd47a; }
+.sb-self { background: rgba(255, 180, 0, 0.14); font-weight: 700; color: #fff; }
+.sb-dead { opacity: 0.52; }
+.sb-status { color: var(--hud-amber); font-family: Consolas, monospace; font-weight: 700; }
+
+/* ================= Developer Console (~) ================= */
+#console-modal {
+  position: fixed; top: 38px; left: 50%; transform: translateX(-50%);
+  z-index: 60; width: 680px; max-width: 92vw;
+}
+#console-log {
+  height: 240px; overflow-y: auto; padding: 10px 12px;
+  background: #141913; font-family: Consolas, monospace; font-size: 12px;
+  color: #b7d3a8; line-height: 1.5; user-select: text;
+}
+.console-input-row {
+  display: flex; padding: 8px; gap: 8px; background: #2c3528;
+}
+#console-input {
+  flex: 1; font-family: Consolas, monospace;
+}
+
+.controls-grid {
+  padding: 16px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px;
+  font-size: 13px;
+}
+.controls-grid div b { color: var(--hud-amber); font-family: Consolas, monospace; margin-right: 6px; }
+
+.vgui-header span:last-child { white-space: nowrap; flex-shrink: 0; margin-left: 10px; }
+
+/* Responsive HUD & Modals for Narrow / Short Windows */
+@media (max-width: 900px) {
+  #main-menu { flex-direction: column; justify-content: flex-start; gap: 12px; padding: 14px 16px; }
+  .menu-left { gap: 6px; width: 100%; max-width: 440px; flex-shrink: 0; }
+  .cs-logo { margin-bottom: 6px; }
+  .cs-logo-title { font-size: 34px; }
+  .menu-nav-btn { font-size: 16px; padding: 3px 0; }
+  .menu-create-panel { width: 92vw; max-width: 440px; flex-shrink: 0; padding-bottom: 10px; }
+  .form-grid { padding: 10px 14px; gap: 8px; }
+  .team-window, .buy-window { width: 94vw; }
+  .buy-body { grid-template-columns: 1fr; }
+  #radar-canvas { width: 112px; height: 112px; }
+  #top-center-stack { top: 174px; gap: 6px; }
+  #round-banner { padding: 9px 12px; }
+  .rb-winner { font-size: 15px; }
+  .rb-footer { font-size: 11px; justify-content: center; }
+  #damage-report { padding: 5px 9px 6px; }
+  .dr-row { font-size: 11px; gap: 6px; }
+  .dr-col { font-size: 10px; }
+  #scoreboard { padding: 10px 10px; font-size: 11px; }
+  .sb-table th, .sb-table td { padding: 3px 4px; font-size: 11px; }
+  .sb-name { max-width: 96px; }
+  #kill-cards { bottom: 66px; gap: 5px; }
+  .kill-card { width: 20px; height: 26px; font-size: 11px; }
+  #radio-box { left: 8px; bottom: 106px; max-width: 240px; }
+  .radio-line { font-size: 11px; padding: 2px 6px; }
+  #weapon-slots { right: 8px; bottom: 132px; }
+  .w-slot { font-size: 11px; padding: 2px 7px; }
+  .hud-bottom-left, .hud-bottom-center, .hud-bottom-right { bottom: 10px; }
+  .hud-bottom-left { left: 8px; gap: 4px; }
+  .hud-bottom-right { right: 8px; }
+  .hud-vitals-card { padding: 5px 8px 6px; gap: 8px; }
+  .hud-vital-slot { min-width: 54px; gap: 3px; }
+  .hud-card-sep { height: 28px; }
+  .hud-num, #hud-ammo-clip { font-size: 22px; }
+  .hud-icon { font-size: 13px; }
+  .hud-bottom-center { padding: 5px 8px; gap: 6px; }
+  .hud-team-score { font-size: 11px; padding: 2px 5px; }
+  .hud-team-score b { font-size: 13px; }
+  .hud-clock-col { min-width: 44px; }
+  #hud-clock { font-size: 17px; }
+  #hud-round-label { font-size: 9px; }
+  .hud-weapon-card { min-width: 150px; max-width: 170px; padding: 5px 8px 6px; gap: 3px; }
+  .hud-weapon-top { gap: 6px; padding-bottom: 3px; }
+  #hud-weapon-name { font-size: 10px; max-width: 82px; overflow: hidden; text-overflow: ellipsis; }
+  #hud-money { font-size: 12px; }
+  .hud-money-delta { font-size: 10px; }
+  .hud-ammo-sep { font-size: 14px; }
+  #hud-ammo-reserve { font-size: 14px; }
+  .hud-fire-pills { gap: 3px; }
+  .hud-key-pill { font-size: 9px; padding: 1px 4px; gap: 2px; }
+  .hud-key-pill kbd { font-size: 8px; padding: 0 3px; }
+  .hud-badges { font-size: 10px; gap: 4px; }
+  .badge-buy, .badge-bomb, .badge-defuse { padding: 1px 5px; }
+}
+
+.fade-out {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
